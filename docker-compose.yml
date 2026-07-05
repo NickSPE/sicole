@@ -1,0 +1,45 @@
+
+services:
+
+  # ── Base de datos MySQL ──────────────────────────────────────────────────────
+  db:
+    image: mysql:8.0
+    container_name: rosariosis_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: rosariosis_db
+      MYSQL_USER: rosariosis_user
+      MYSQL_PASSWORD: rosariosis_pass
+    volumes:
+      - rosariosis_dbdata:/var/lib/mysql
+      # Importa el schema SQL automáticamente en el primer arranque
+      - ./rosariosis_mysql.sql:/docker-entrypoint-initdb.d/rosariosis_mysql.sql:ro
+    ports:
+      - "3306:3306"
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_520_ci --log_bin_trust_function_creators=1
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_password"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 60s
+
+  # ── Aplicación PHP + Apache ──────────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rosariosis_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    volumes:
+      # Monta el código fuente del proyecto
+      - .:/var/www/html
+
+volumes:
+  rosariosis_dbdata:
