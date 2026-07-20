@@ -547,6 +547,24 @@ $RosarioCoreModules = [
 
 $RosarioModules = unserialize( Config( 'MODULES' ) );
 
+if ( ! isset( $RosarioModules['Dashboard'] ) || ! $RosarioModules['Dashboard'] )
+{
+	$RosarioModules['Dashboard'] = true;
+	Config( 'MODULES', serialize( $RosarioModules ) );
+
+	// Database-agnostic profile exception registration
+	$admin_check = DBGet( "SELECT 1 FROM profile_exceptions WHERE PROFILE_ID=1 AND MODNAME='Dashboard/Dashboard.php'" );
+	if ( ! $admin_check )
+	{
+		DBQuery( "INSERT INTO profile_exceptions (profile_id, modname, can_use, can_edit) VALUES (1, 'Dashboard/Dashboard.php', 'Y', 'Y')" );
+	}
+	$teacher_check = DBGet( "SELECT 1 FROM profile_exceptions WHERE PROFILE_ID=2 AND MODNAME='Dashboard/Dashboard.php'" );
+	if ( ! $teacher_check )
+	{
+		DBQuery( "INSERT INTO profile_exceptions (profile_id, modname, can_use, can_edit) VALUES (2, 'Dashboard/Dashboard.php', 'Y', 'Y')" );
+	}
+}
+
 $non_core_modules = array_diff_key( $RosarioModules, array_flip( $RosarioCoreModules ) );
 
 _LoadAddons( $non_core_modules, 'modules/' );
